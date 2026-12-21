@@ -1,0 +1,43 @@
+@model List<UserDto>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+}
+<h3>Kullanıcılar</h3>
+<table class="table align-middle">
+    <thead><tr><th>Kullanıcı</th><th>Rol</th><th>Durum</th><th>Oluşturulma</th><th>Güncelle</th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr>
+            <td>@u.Username</td>
+            <td>@(u.Role == UserRole.Admin ? "Yönetici" : "İzleyici")</td>
+            <td><span class="badge text-bg-@(u.IsActive ? "success" : "secondary")">@(u.IsActive ? "Aktif" : "Pasif")</span></td>
+            <td>@UiHelpers.Local(u.CreatedAt)</td>
+            <td>
+                <form asp-action="Update" asp-route-id="@u.Id" method="post" class="d-flex gap-2">
+                    <select name="role" class="form-select form-select-sm w-auto">
+                        <option value="Admin" selected="@(u.Role == UserRole.Admin)">Yönetici</option>
+                        <option value="Viewer" selected="@(u.Role == UserRole.Viewer)">İzleyici</option>
+                    </select>
+                    <select name="isActive" class="form-select form-select-sm w-auto">
+                        <option value="true" selected="@u.IsActive">Aktif</option>
+                        <option value="false" selected="@(!u.IsActive)">Pasif</option>
+                    </select>
+                    <input name="newPassword" type="password" class="form-control form-control-sm w-auto" placeholder="Yeni parola (isteğe bağlı)" autocomplete="new-password" />
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Kaydet</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<h5 class="mt-4">Yeni kullanıcı</h5>
+<form asp-action="Create" method="post" class="row g-2 col-lg-8">
+    <div class="col"><input name="Username" class="form-control" placeholder="Kullanıcı adı" required minlength="3" /></div>
+    <div class="col"><input name="Password" type="password" class="form-control" placeholder="Parola (en az 8)" required minlength="8" autocomplete="new-password" /></div>
+    <div class="col">
+        <select name="Role" class="form-select"><option value="Viewer">İzleyici</option><option value="Admin">Yönetici</option></select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit">Ekle</button></div>
+</form>

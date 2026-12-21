@@ -1,0 +1,78 @@
+@model DashboardDto
+@{
+    ViewData["Title"] = "Panel";
+    var sev = Model.SyslogBySeverity;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Panel</h3>
+    <small class="text-muted">30 sn'de bir otomatik yenilenir</small>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card text-bg-light"><div class="card-body"><div class="text-muted">Toplam cihaz</div><div class="display-6">@Model.TotalDevices</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-success"><div class="card-body"><div class="text-muted">Çevrimiçi (Up)</div><div class="display-6 text-success">@Model.DevicesUp</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-danger"><div class="card-body"><div class="text-muted">Çevrimdışı (Down)</div><div class="display-6 text-danger">@Model.DevicesDown</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-warning"><div class="card-body"><div class="text-muted">Aktif alarm</div><div class="display-6 text-warning">@Model.ActiveAlerts</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100"><div class="card-header">Cihaz durumu</div>
+            <div class="card-body"><canvas id="deviceChart" height="200" data-up="@Model.DevicesUp" data-down="@Model.DevicesDown"></canvas></div></div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100"><div class="card-header">Son 24 saatte syslog (önem derecesine göre) &mdash; toplam @Model.SyslogLast24h</div>
+            <div class="card-body"><canvas id="syslogChart" height="110"
+                data-labels='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Enumerable.Range(0, 8).Select(UiHelpers.SeverityName)))'
+                data-values='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Enumerable.Range(0, 8).Select(i => sev.GetValueOrDefault(i))))'></canvas></div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card"><div class="card-header">Çevrimdışı cihazlar</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var d in Model.DownDevices)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <a asp-controller="Devices" asp-action="Details" asp-route-id="@d.Id">@d.Name</a>
+                        <span class="text-muted">@d.IpAddress &middot; son görülme: @UiHelpers.Local(d.LastSeen)</span>
+                    </li>
+                }
+                @if (Model.DownDevices.Count == 0) { <li class="list-group-item text-muted">Tüm cihazlar çevrimiçi.</li> }
+            </ul></div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card"><div class="card-header d-flex justify-content-between">Son alarmlar <a asp-controller="Alerts" asp-action="Index">Tümü</a></div>
+            <ul class="list-group list-group-flush">
+                @foreach (var a in Model.RecentAlerts)
+                {
+                    <li class="list-group-item">
+                        <span class="badge text-bg-@UiHelpers.SeverityClass(a.Severity)">@UiHelpers.SeverityName(a.Severity)</span>
+                        <strong>@a.DeviceName</strong> &mdash; @a.RuleName
+                        <div class="small text-muted">@a.Message &middot; @UiHelpers.Local(a.CreatedAt) @(a.IsAcknowledged ? "· onaylandı" : "")</div>
+                    </li>
+                }
+                @if (Model.RecentAlerts.Count == 0) { <li class="list-group-item text-muted">Alarm yok.</li> }
+            </ul></div>
+    </div>
+    <div class="col-12">
+        <div class="card"><div class="card-header d-flex justify-content-between">Son syslog mesajları <a asp-controller="Syslog" asp-action="Index">Tümü</a></div>
+            <table class="table table-sm mb-0">
+                <tbody>
+                @foreach (var s in Model.RecentSyslog)
+                {
+                    <tr><td class="text-nowrap">@UiHelpers.Local(s.Timestamp)</td>
+                        <td><span class="badge text-bg-@UiHelpers.SeverityClass(s.Severity)">@UiHelpers.SeverityName(s.Severity)</span></td>
+                        <td>@(s.DeviceName ?? s.Host)</td><td>@s.Message</td></tr>
+                }
+                @if (Model.RecentSyslog.Count == 0) { <tr><td class="text-muted">Syslog mesajı yok.</td></tr> }
+                </tbody>
+            </table></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

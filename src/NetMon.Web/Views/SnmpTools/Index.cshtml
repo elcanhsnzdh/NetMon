@@ -1,0 +1,58 @@
+@model SnmpToolViewModel
+@{
+    ViewData["Title"] = "SNMP Araçları";
+    var isAdmin = User.IsInRole("Admin");
+}
+<h3>SNMP Araçları</h3>
+<form method="post" class="row g-3 mb-4">
+    <div class="col-md-3">
+        <label class="form-label">Cihaz</label>
+        <select asp-for="DeviceId" class="form-select">
+            <option value="">Seçin...</option>
+            @foreach (var d in Model.Devices) { <option value="@d.Id" selected="@(d.Id == Model.DeviceId)">@d.Name (@d.IpAddress)</option> }
+        </select>
+    </div>
+    <div class="col-md-3"><label class="form-label">OID</label><input asp-for="Oid" class="form-control" /></div>
+    <div class="col-md-2">
+        <label class="form-label">İşlem</label>
+        <select asp-for="Operation" class="form-select" id="op">
+            <option value="get">GET</option>
+            <option value="walk">WALK</option>
+            @if (isAdmin) { <option value="set">SET</option> }
+        </select>
+    </div>
+    <div class="col-md-2 set-field">
+        <label class="form-label">Değer tipi</label>
+        <select asp-for="SetType" class="form-select">
+            @foreach (var t in new[] { "Integer", "OctetString", "IpAddress", "ObjectIdentifier", "Counter32", "Gauge32", "TimeTicks" }) { <option value="@t">@t</option> }
+        </select>
+    </div>
+    <div class="col-md-2 set-field"><label class="form-label">Değer</label><input asp-for="SetValue" class="form-control" /></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit" id="runBtn">Çalıştır</button></div>
+</form>
+
+@if (Model.Results is not null)
+{
+    <h5>Sonuç (@Model.Results.Count kayıt)</h5>
+    <table class="table table-sm table-striped">
+        <thead><tr><th>OID</th><th>Tip</th><th>Değer</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Results) { <tr><td class="font-monospace">@r.Oid</td><td>@r.Type</td><td>@r.Value</td></tr> }
+        @if (Model.Results.Count == 0) { <tr><td colspan="3" class="text-muted">Sonuç yok.</td></tr> }
+        </tbody>
+    </table>
+}
+@section Scripts {
+    <script>
+        const op = document.getElementById('op');
+        const run = document.getElementById('runBtn');
+        const update = () => {
+            document.querySelectorAll('.set-field').forEach(e => e.style.display = op.value === 'set' ? '' : 'none');
+            run.className = op.value === 'set' ? 'btn btn-danger' : 'btn btn-primary';
+        };
+        op.addEventListener('change', update); update();
+        run.closest('form').addEventListener('submit', e => {
+            if (op.value === 'set' && !confirm('Bu SNMP SET işlemi cihaz yapılandırmasını değiştirir. Devam edilsin mi?')) e.preventDefault();
+        });
+    </script>
+}

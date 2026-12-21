@@ -1,0 +1,12 @@
+# Gerçek bir net-snmp (snmpd 5.9) ajanı: NetMon SNMP istemcilerini sahte ajan yerine gerçek bir uygulamaya karşı doğrulamak içindir.
+# Çalıştırma: docker compose -f docker-compose.snmp-test.yml up -d --build   (ajan UDP 1161 portunda)
+# Test:       NETMON_SNMP_TEST_HOST=127.0.0.1 dotnet test --filter RealAgentTests
+services:
+  snmpd:
+    build: ./docker/snmpd
+    container_name: netmon-snmpd-test
+    ports:
+      - "1161:161/udp"
+    volumes:
+      - ./docker/snmpd/snmpd.conf:/etc/snmp/snmpd.conf:ro
+    command: ["-f", "-Lo", "-C", "-c", "/etc/snmp/snmpd.conf"]

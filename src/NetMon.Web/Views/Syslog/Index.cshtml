@@ -1,0 +1,47 @@
+@model SyslogViewModel
+@{
+    ViewData["Title"] = "Syslog";
+    var q = Model.Query;
+    var pages = (int)Math.Ceiling(Model.Result.TotalCount / (double)Math.Max(1, Model.Result.PageSize));
+}
+<h3>Syslog Mesajları</h3>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select name="deviceId" class="form-select">
+            <option value="">Tüm cihazlar</option>
+            @foreach (var d in Model.Devices) { <option value="@d.Id" selected="@(q.DeviceId == d.Id)">@d.Name</option> }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="maxSeverity" class="form-select">
+            <option value="">Tüm seviyeler</option>
+            @for (var i = 0; i < 8; i++) { <option value="@i" selected="@(q.MaxSeverity == i)">@i - @UiHelpers.SeverityName(i) ve üzeri</option> }
+        </select>
+    </div>
+    <div class="col-md-4"><input name="search" value="@q.Search" class="form-control" placeholder="Mesaj veya ana makine ara..." /></div>
+    <div class="col-md-3"><button class="btn btn-primary" type="submit">Filtrele</button> <a class="btn btn-link" asp-action="Index">Temizle</a></div>
+</form>
+<table class="table table-sm table-hover">
+    <thead><tr><th>Zaman</th><th>Seviye</th><th>Kaynak</th><th>Facility</th><th>Mesaj</th></tr></thead>
+    <tbody>
+    @foreach (var s in Model.Result.Items)
+    {
+        <tr><td class="text-nowrap">@UiHelpers.Local(s.Timestamp)</td>
+            <td><span class="badge text-bg-@UiHelpers.SeverityClass(s.Severity)">@UiHelpers.SeverityName(s.Severity)</span></td>
+            <td>@(s.DeviceName ?? s.Host)</td><td>@s.Facility</td><td>@s.Message</td></tr>
+    }
+    @if (Model.Result.Items.Count == 0) { <tr><td colspan="5" class="text-muted">Kayıt bulunamadı.</td></tr> }
+    </tbody>
+</table>
+@if (pages > 1)
+{
+    <nav><ul class="pagination">
+        @for (var p = Math.Max(1, Model.Result.Page - 3); p <= Math.Min(pages, Model.Result.Page + 3); p++)
+        {
+            <li class="page-item @(p == Model.Result.Page ? "active" : "")">
+                <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-deviceId="@q.DeviceId" asp-route-maxSeverity="@q.MaxSeverity" asp-route-search="@q.Search">@p</a>
+            </li>
+        }
+    </ul></nav>
+}
+<div class="text-muted small">Toplam @Model.Result.TotalCount kayıt</div>

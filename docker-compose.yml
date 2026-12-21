@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    container_name: netmon-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-netmon}
+      POSTGRES_USER: ${POSTGRES_USER:-netmon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - netmon-pgdata:/var/lib/postgresql/data
+
+volumes:
+  netmon-pgdata:

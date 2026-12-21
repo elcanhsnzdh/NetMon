@@ -1,0 +1,67 @@
+@{
+    var isAdmin = User.IsInRole("Admin");
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - NetMon</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">NetMon</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menüyü aç/kapat">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="collapse navbar-collapse" id="mainNav">
+                        <ul class="navbar-nav me-auto">
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Panel</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Devices" asp-action="Index">Cihazlar</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="SnmpTools" asp-action="Index">SNMP Araçları</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Syslog" asp-action="Index">Syslog</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Alerts" asp-action="Index">Alarmlar</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="AlertRules" asp-action="Index">Alarm Kuralları</a></li>
+                            @if (isAdmin)
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Users" asp-action="Index">Kullanıcılar</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Audit" asp-action="Index">Denetim</a></li>
+                            }
+                        </ul>
+                        <form class="d-flex align-items-center gap-2" asp-controller="Account" asp-action="Logout" method="post">
+                            <span class="navbar-text text-light">@User.Identity!.Name <span class="badge bg-secondary">@(isAdmin ? "Yönetici" : "İzleyici")</span></span>
+                            <button type="submit" class="btn btn-outline-light btn-sm">Çıkış</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+    <div class="container-fluid px-4">
+        <main role="main" class="pb-3">
+            @if (TempData["Success"] is string ok)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">@ok<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>
+            }
+            @if (TempData["Error"] is string err)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">@err<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+    <footer class="border-top footer text-muted">
+        <div class="container-fluid px-4">NetMon &mdash; SNMP ve Syslog Tabanlı Ağ İzleme</div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,53 @@
+@model DeviceSaveDto
+@{
+    var editId = ViewBag.DeviceId as int?;
+    ViewData["Title"] = editId is null ? "Cihaz ekle" : "Cihazı düzenle";
+    var hasCommunity = ViewBag.HasCommunity as bool? ?? false;
+    var hasWrite = ViewBag.HasWriteCommunity as bool? ?? false;
+    var keepHint = "Boş bırakılırsa mevcut değer korunur.";
+}
+<h3>@ViewData["Title"]</h3>
+<form method="post" class="col-lg-6">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="Name" class="form-label">Cihaz adı</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="IpAddress" class="form-label">IP adresi / ana makine adı</label><input asp-for="IpAddress" class="form-control" /><span asp-validation-for="IpAddress" class="text-danger"></span></div>
+    <div class="mb-3">
+        <label asp-for="SnmpVersion" class="form-label">SNMP sürümü</label>
+        <select asp-for="SnmpVersion" class="form-select" asp-items="Html.GetEnumSelectList<SnmpVersion>()" id="snmpVersion"></select>
+    </div>
+    <div id="v12Fields">
+        <div class="mb-3"><label asp-for="SnmpCommunity" class="form-label">Community (okuma)</label>
+            <input asp-for="SnmpCommunity" class="form-control" autocomplete="off" type="password" placeholder="@(hasCommunity ? "••••••" : "")" />
+            @if (hasCommunity) { <div class="form-text">@keepHint</div> }</div>
+        <div class="mb-3"><label asp-for="SnmpWriteCommunity" class="form-label">Community (yazma / SET)</label>
+            <input asp-for="SnmpWriteCommunity" class="form-control" autocomplete="off" type="password" placeholder="@(hasWrite ? "••••••" : "")" />
+            @if (hasWrite) { <div class="form-text">@keepHint</div> }</div>
+    </div>
+    <div id="v3Fields">
+        <div class="alert alert-info">SNMPv3 (USM) desteklenir: kullanıcı adı ve gerekiyorsa kimlik doğrulama/gizlilik protokolü ile parolalarını girin. Parolalar en az 8 karakter olmalıdır. Gizli alanlar boş bırakılırsa mevcut değer korunur.</div>
+        <div class="mb-3"><label asp-for="SnmpV3Username" class="form-label">v3 kullanıcı adı</label><input asp-for="SnmpV3Username" class="form-control" /></div>
+        <div class="row">
+            <div class="col mb-3"><label asp-for="AuthProtocol" class="form-label">Kimlik doğrulama protokolü</label><select asp-for="AuthProtocol" class="form-select" asp-items="Html.GetEnumSelectList<AuthProtocol>()"><option value="">-</option></select></div>
+            <div class="col mb-3"><label asp-for="AuthPassword" class="form-label">Kimlik doğrulama parolası</label><input asp-for="AuthPassword" type="password" class="form-control" autocomplete="off" /></div>
+        </div>
+        <div class="row">
+            <div class="col mb-3"><label asp-for="PrivProtocol" class="form-label">Gizlilik protokolü</label><select asp-for="PrivProtocol" class="form-select" asp-items="Html.GetEnumSelectList<PrivProtocol>()"><option value="">-</option></select></div>
+            <div class="col mb-3"><label asp-for="PrivPassword" class="form-label">Gizlilik parolası</label><input asp-for="PrivPassword" type="password" class="form-control" autocomplete="off" /></div>
+        </div>
+    </div>
+    <div class="mb-3"><label asp-for="PollIntervalSec" class="form-label">Polling aralığı (sn) — boşsa genel ayar</label><input asp-for="PollIntervalSec" class="form-control" /><span asp-validation-for="PollIntervalSec" class="text-danger"></span></div>
+    <button class="btn btn-primary" type="submit">Kaydet</button>
+    <a class="btn btn-link" asp-action="Index">İptal</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const sel = document.getElementById('snmpVersion');
+        const toggle = () => {
+            const v3 = sel.value === 'V3';
+            document.getElementById('v3Fields').style.display = v3 ? '' : 'none';
+            document.getElementById('v12Fields').style.display = v3 ? 'none' : '';
+        };
+        sel.addEventListener('change', toggle); toggle();
+    </script>
+}

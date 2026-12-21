@@ -1,0 +1,68 @@
+@model DeviceDetailsViewModel
+@{
+    var d = Model.Device;
+    ViewData["Title"] = d.Name;
+    var isAdmin = User.IsInRole("Admin");
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">@d.Name <span class="badge text-bg-@(d.IsUp ? "success" : "danger")">@(d.IsUp ? "Up" : "Down")</span></h3>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="SnmpTools" asp-action="Index" asp-route-deviceId="@d.Id">SNMP araçları</a>
+        @if (isAdmin)
+        {
+            <form asp-action="PollNow" asp-route-id="@d.Id" method="post"><button class="btn btn-outline-primary" type="submit">Şimdi yokla</button></form>
+            <form asp-action="Discover" asp-route-id="@d.Id" method="post"><button class="btn btn-outline-primary" type="submit">Arayüzleri keşfet</button></form>
+            <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@d.Id">Düzenle</a>
+        }
+    </div>
+</div>
+
+<dl class="row">
+    <dt class="col-sm-2">IP adresi</dt><dd class="col-sm-10">@d.IpAddress</dd>
+    <dt class="col-sm-2">SNMP sürümü</dt><dd class="col-sm-10">@d.SnmpVersion</dd>
+    <dt class="col-sm-2">Son görülme</dt><dd class="col-sm-10">@UiHelpers.Local(d.LastSeen)</dd>
+    <dt class="col-sm-2">Polling aralığı</dt><dd class="col-sm-10">@(d.PollIntervalSec is { } p ? $"{p} sn" : "Genel ayar")</dd>
+</dl>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Arayüz trafiği (bit/sn)</span>
+        <div class="d-flex gap-2">
+            <select id="ifaceSelect" class="form-select form-select-sm">
+                @foreach (var i in Model.Interfaces) { <option value="@i.Id">@i.IfIndex - @i.IfDescr</option> }
+            </select>
+            <select id="rangeSelect" class="form-select form-select-sm">
+                <option value="1">Son 1 saat</option><option value="6">Son 6 saat</option>
+                <option value="24">Son 24 saat</option><option value="168">Son 7 gün</option>
+            </select>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (Model.Interfaces.Count == 0)
+        {
+            <p class="text-muted mb-0">Henüz arayüz keşfedilmemiş. @(isAdmin ? "Yukarıdan \"Arayüzleri keşfet\" ile arayüzleri ekleyin." : "")</p>
+        }
+        else
+        {
+            <canvas id="trafficChart" height="90" data-url="@Url.Action("MetricsData", new { id = d.Id })"></canvas>
+        }
+    </div>
+</div>
+
+<h5>Arayüzler</h5>
+<table class="table table-sm">
+    <thead><tr><th>Index</th><th>Ad</th><th>Hız</th><th>Yönetimsel</th><th>Operasyonel</th></tr></thead>
+    <tbody>
+    @foreach (var i in Model.Interfaces)
+    {
+        <tr><td>@i.IfIndex</td><td>@i.IfDescr</td><td>@UiHelpers.Speed(i.IfSpeed)</td><td>@UiHelpers.IfStatus(i.IfAdminStatus)</td>
+            <td><span class="badge text-bg-@(i.IfOperStatus == 1 ? "success" : "secondary")">@UiHelpers.IfStatus(i.IfOperStatus)</span></td></tr>
+    }
+    @if (Model.Interfaces.Count == 0) { <tr><td colspan="5" class="text-muted">Arayüz yok.</td></tr> }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/device-chart.js" asp-append-version="true"></script>
+}

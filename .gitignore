@@ -1,0 +1,9 @@
+# Derleme çıktıları
+bin/
+obj/
+.vs/
+*.user
+
+# Gizli / yerel ayarlar
+.env
+appsettings.*.local.json

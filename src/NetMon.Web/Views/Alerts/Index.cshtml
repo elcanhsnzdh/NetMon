@@ -1,0 +1,34 @@
+@model AlertsViewModel
+@{
+    ViewData["Title"] = "Alarmlar";
+    var isAdmin = User.IsInRole("Admin");
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Alarmlar</h3>
+    <div class="btn-group">
+        <a class="btn btn-outline-secondary @(Model.Acknowledged is null ? "active" : "")" asp-action="Index">Tümü</a>
+        <a class="btn btn-outline-secondary @(Model.Acknowledged == false ? "active" : "")" asp-action="Index" asp-route-acknowledged="false">Onaylanmamış</a>
+        <a class="btn btn-outline-secondary @(Model.Acknowledged == true ? "active" : "")" asp-action="Index" asp-route-acknowledged="true">Onaylanmış</a>
+    </div>
+</div>
+<table class="table table-sm align-middle">
+    <thead><tr><th>Zaman</th><th>Seviye</th><th>Cihaz</th><th>Kural</th><th>Mesaj</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var a in Model.Result.Items)
+    {
+        <tr><td class="text-nowrap">@UiHelpers.Local(a.CreatedAt)</td>
+            <td><span class="badge text-bg-@UiHelpers.SeverityClass(a.Severity)">@UiHelpers.SeverityName(a.Severity)</span></td>
+            <td>@a.DeviceName</td><td>@a.RuleName</td><td>@a.Message</td>
+            <td>@(a.IsAcknowledged ? $"Onaylandı ({a.AcknowledgedBy}, {UiHelpers.Local(a.AcknowledgedAt)})" : "Açık")</td>
+            <td class="text-end">
+                @if (isAdmin && !a.IsAcknowledged)
+                {
+                    <form asp-action="Acknowledge" asp-route-id="@a.Id" method="post"><input type="hidden" name="returnUrl" value="@returnUrl" /><button class="btn btn-sm btn-outline-success" type="submit">Onayla</button></form>
+                }
+            </td></tr>
+    }
+    @if (Model.Result.Items.Count == 0) { <tr><td colspan="7" class="text-muted">Alarm yok.</td></tr> }
+    </tbody>
+</table>
+<div class="text-muted small">Toplam @Model.Result.TotalCount alarm</div>
